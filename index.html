@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Valentine ❤️</title>
+
+<style>
+  body{
+    margin:0;
+    height:100vh;
+    overflow:hidden;
+    background:linear-gradient(135deg,#ff9a9e,#fad0c4);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:Arial,sans-serif;
+    touch-action: manipulation; /* mniej przypadkowych zoomów */
+  }
+
+  .heart{
+    position:absolute;
+    bottom:-20px;
+    font-size:20px;
+    color:rgba(255,0,80,.85);
+    animation:floatUp linear forwards;
+    pointer-events:none;
+    z-index:1;
+  }
+  @keyframes floatUp{
+    from{transform:translateY(0) scale(1);opacity:1;}
+    to{transform:translateY(-110vh) scale(1.6);opacity:0;}
+  }
+
+  .modal{
+    background:#fff;
+    padding:28px 24px;
+    border-radius:14px;
+    box-shadow:0 20px 40px rgba(0,0,0,.25);
+    text-align:center;
+    position:relative;
+    z-index:3;
+    width:min(360px, 88vw);
+  }
+  h2{margin:0 0 22px 0; line-height:1.25; font-size:22px;}
+  .buttons{
+    position:relative;
+    height:78px;
+    width:100%;
+  }
+  button{
+    padding:12px 26px;
+    font-size:16px;
+    border-radius:10px;
+    border:none;
+    cursor:pointer;
+    position:absolute;
+    user-select:none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #yes{background:#e63946;color:#fff;left:16%; top:18px;}
+  #no{
+    background:#ddd;color:#333;left:58%; top:18px;
+    transition:left .32s ease-out, top .32s ease-out;
+    touch-action: none; /* pozwala przechwycić dotyk */
+  }
+
+  #confetti{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    z-index:4;
+  }
+
+  .hint{
+    margin-top:12px;
+    font-size:12px;
+    color:#777;
+  }
+</style>
+</head>
+
+<body>
+<canvas id="confetti"></canvas>
+
+<div class="modal">
+  <h2>Darunia,<br/>will you be my Valentine? ❤️</h2>
+
+  <div class="buttons">
+    <button id="yes" onclick="onYes()">YES</button>
+    <button id="no" aria-label="No button">NO</button>
+  </div>
+
+  <div class="hint">Try tapping “NO” 😈</div>
+</div>
+
+<audio id="music" preload="auto" loop>
+  <source src="music.mp3" type="audio/mpeg">
+</audio>
+ <script>
+  const noBtn = document.getElementById("no");
+  const container = document.querySelector(".buttons");
+  const music = document.getElementById("music");
+
+  // --- NO ucieka ---
+  function moveNo(){
+    const maxX = container.clientWidth - noBtn.offsetWidth;
+    const maxY = container.clientHeight - noBtn.offsetHeight;
+    const x = Math.random() * Math.max(0, maxX);
+    const y = Math.random() * Math.max(0, maxY);
+    noBtn.style.left = x + "px";
+    noBtn.style.top  = y + "px";
+  }
+
+  noBtn.addEventListener("mouseenter", moveNo);
+  noBtn.addEventListener("touchstart", (e) => { e.preventDefault(); moveNo(); }, { passive:false });
+  noBtn.addEventListener("click", (e) => { e.preventDefault(); moveNo(); });
+
+  // --- Serduszka ---
+  function createHeart(){
+    const heart = document.createElement("div");
+    heart.className = "heart";
+    heart.textContent = "❤️";
+    heart.style.left = Math.random() * 100 + "vw";
+    heart.style.fontSize = (14 + Math.random()*28) + "px";
+    heart.style.animationDuration = (3 + Math.random()*3) + "s";
+    document.body.appendChild(heart);
+    setTimeout(() => heart.remove(), 6500);
+  }
+  setInterval(createHeart, 650);
+
+  // --- Confetti ---
+  const canvas = document.getElementById("confetti");
+  const ctx = canvas.getContext("2d");
+
+  function resizeCanvas(){
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  let pieces = [];
+  let running = false;
+  let endAt = 0;
+
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+
+  function launchConfetti(ms=4200){
+    pieces = [];
+    for(let i=0;i<200;i++){
+      pieces.push({
+        x: rand(0, window.innerWidth),
+        y: rand(-40, window.innerHeight*0.2),
+        vx: rand(-2.8, 2.8),
+        vy: rand(2, 7),
+        size: rand(5, 10),
+        rot: rand(0, Math.PI*2),
+        vr: rand(-0.25, 0.25),
+        color: `hsl(${Math.floor(rand(0,360))} 85% 60%)`
+      });
+    }
+    running = true;
+    endAt = performance.now() + ms;
+    requestAnimationFrame(tick);
+  }
+
+  function tick(t){
+    if(!running) return;
+    ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+
+    for(const p of pieces){
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.06;
+      p.rot += p.vr;
+
+      if(p.y > window.innerHeight + 40){
+        p.y = -20;
+        p.x = rand(0, window.innerWidth);
+        p.vy = rand(2, 7);
+      }
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.75);
+      ctx.restore();
+    }
+
+    if(t >= endAt){
+      running = false;
+      ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+      return;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // --- YES: globalna funkcja dla onclick ---
+  let handled = false;
+
+  window.onYes = async function onYes(){
+    if(handled) return;
+    handled = true;
+
+    // Debug wizualny (żebyś widział, że klik działa)
+    document.querySelector(".modal").style.transform = "scale(1.03)";
+
+    // muzyka (jeśli jest plik)
+    try {
+      if (music) {
+        music.muted = false;
+        await music.play();
+      }
+    } catch(e) {}
+
+    launchConfetti(4200);
+    for(let i=0;i<35;i++) setTimeout(createHeart, i*35);
+
+    // alert czasem miesza na iOS, więc lekko później
+    setTimeout(() => alert("She said YES! ❤️💍"), 350);
+  };
+</script>
+</body>
+</html>
